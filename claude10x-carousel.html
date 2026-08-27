@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10X with Claude — Carousel</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F7EFE2;--card:#FFFBF3;--line:#E7D8C4;--ink:#4A3830;--dim:#A08B79;
+  --clay:#B4785B;--clay-deep:#9A5F44;--sage:#7FA37A;--rose:#C97B7B;--mono:'JetBrains Mono',monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Nunito',system-ui,sans-serif;min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px 34px}
+.head{text-align:center;margin-bottom:16px}
+.head .eyebrow{font-size:.66rem;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--clay)}
+.head h1{font-family:'Fraunces',serif;font-weight:900;font-size:1.5rem;margin-top:5px}
+.frame{width:100%;max-width:460px}
+.progress{height:4px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;background:var(--clay);border-radius:3px;transition:width .4s cubic-bezier(.3,.8,.3,1)}
+.track{position:relative;width:100%;aspect-ratio:1/1;border-radius:24px;overflow:hidden;
+  box-shadow:0 14px 40px rgba(122,90,64,.16);touch-action:pan-y}
+.slide{position:absolute;inset:0;background:var(--card);padding:60px 30px 32px;display:flex;flex-direction:column;
+  justify-content:center;opacity:0;transform:translateX(28px) scale(.98);transition:opacity .4s ease,transform .4s ease;pointer-events:none}
+.slide.on{opacity:1;transform:none;pointer-events:auto}
+.slide .num{position:absolute;top:30px;left:30px;font-family:'Fraunces',serif;font-weight:900;font-size:.88rem;color:var(--clay)}
+.slide h2{font-family:'Fraunces',serif;font-weight:900;font-size:1.72rem;line-height:1.14;letter-spacing:-.015em;margin-bottom:11px}
+.slide h2 .ac{color:var(--clay)}
+.slide p{font-size:.93rem;line-height:1.6;font-weight:600;color:#6B5647;max-width:32ch}
+.slide p b{color:var(--ink)}
+.slide .foot{margin-top:15px;padding-top:12px;border-top:1.5px dashed var(--line);font-size:.75rem;font-weight:800;color:var(--dim)}
+.slide svg{display:block;margin:0 0 12px}
+.ba{display:grid;gap:9px;margin-bottom:12px}
+.ba div{border-radius:12px;padding:11px 13px;font-size:.84rem;line-height:1.5}
+.ba .bad{background:#F7EAEA;border-left:4px solid var(--rose)}
+.ba .good{background:#EEF3EA;border-left:4px solid var(--sage)}
+.ba .lb{display:block;font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}
+.ba .bad .lb{color:var(--rose)}.ba .good .lb{color:var(--sage)}
+.ba code{font-family:var(--mono);font-size:.79rem;color:var(--ink)}
+.rows{display:grid;gap:8px;margin-bottom:4px}
+.row{display:flex;align-items:center;gap:11px;background:var(--bg);border-radius:12px;padding:10px 12px}
+.row .b{width:26px;height:26px;border-radius:8px;background:var(--clay);color:#FFF6E9;font-family:'Fraunces',serif;
+  font-weight:900;font-size:.8rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.row .tx{font-size:.85rem;font-weight:700;line-height:1.3}
+.row .tx s{display:block;font-size:.72rem;font-weight:700;color:var(--dim);text-decoration:none;margin-top:1px}
+.code{font-family:var(--mono);font-size:.75rem;background:var(--ink);color:#F0E5D8;border-radius:12px;
+  padding:12px 14px;line-height:1.8;margin:2px 0 11px;overflow-x:auto}
+.code .kw{color:#E8B583}.code .cm{color:#9A8776}
+.slide.cover{background:var(--clay);color:#FFF6E9;justify-content:center;align-items:flex-start}
+.slide.cover .kick{font-size:.7rem;font-weight:800;letter-spacing:.24em;text-transform:uppercase;opacity:.85;margin-bottom:14px}
+.slide.cover h2{font-size:2.3rem;color:#FFF6E9;margin-bottom:12px}
+.slide.cover p{color:#F6E5D3}
+.slide.cover .swipe{position:absolute;bottom:30px;left:30px;font-size:.8rem;font-weight:800;opacity:.9}
+.covart{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin-bottom:16px;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.covart[hidden]{display:none}
+.slide.end{background:var(--ink);color:#F7EFE2;justify-content:center}
+.slide.end h2{color:#F7EFE2;font-size:1.9rem}
+.slide.end p{color:#D9C8B8}
+.slide.end .tag{display:inline-block;margin-top:16px;background:var(--clay);color:#FFF6E9;font-family:'Fraunces',serif;
+  font-weight:900;font-size:1rem;padding:11px 20px;border-radius:12px}
+.controls{display:flex;align-items:center;gap:14px;margin-top:16px;justify-content:center}
+.nav{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--clay);
+  font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.nav:hover:not(:disabled){background:var(--clay);color:#FFF6E9;border-color:var(--clay)}
+.nav:disabled{opacity:.35;cursor:default}
+.dots{display:flex;gap:7px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line);border:none;padding:0;cursor:pointer;transition:all .25s}
+.dot.on{background:var(--clay);width:22px;border-radius:5px}
+.hintline{margin-top:12px;text-align:center;font-size:.7rem;font-weight:700;color:var(--dim);letter-spacing:.06em}
+.sticker{position:fixed;z-index:6;cursor:grab;touch-action:none;user-select:none;filter:drop-shadow(0 6px 14px rgba(122,90,64,.18))}
+.sticker:active{cursor:grabbing}
+.sticker .in{display:inline-block;animation:bob var(--dur,6s) ease-in-out var(--del,0s) infinite alternate}
+.sticker.dragging{z-index:70}.sticker.dragging .in{animation-play-state:paused}
+@keyframes bob{from{transform:translateY(0) rotate(var(--rot,-4deg))}to{transform:translateY(-12px) rotate(calc(var(--rot,-4deg) + 4deg))}}
+.st-e .in{font-size:1.9rem;line-height:1;background:var(--card);border:3px solid #fff;border-radius:20px;padding:10px 12px;box-shadow:0 0 0 1.5px var(--line) inset}
+.st-e.sm .in{font-size:1.45rem;padding:8px 10px;border-radius:16px}
+.st-t .in{font-family:var(--mono);font-weight:500;font-size:.81rem;padding:9px 14px;border-radius:12px;border:3px solid #fff}
+.st-t.sm .in{font-size:.72rem;padding:7px 11px}
+.st-m .in{font-family:'Permanent Marker',cursive;font-size:1rem}
+.t-clay .in{background:var(--clay);color:#FFF6E9}
+.t-sage .in{background:var(--sage);color:#F4F8F1}
+.t-ink .in{background:var(--ink);color:#F7EFE2}
+.t-cream .in{background:var(--card);color:var(--clay-deep);box-shadow:0 0 0 1.5px var(--line) inset}
+@media(max-width:1080px){.sticker{display:none}}
+body,button,.dot,.nav{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24'%3E%3Cpath d='M4 5.5A1.5 1.5 0 015.5 4h13A1.5 1.5 0 0120 5.5v9A1.5 1.5 0 0118.5 16H9l-5 4z' fill='%23FFFBF3' stroke='%23B4785B' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M8 8.5h8M8 12h5' stroke='%23B4785B' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") 4 3, auto}
+.trail{position:fixed;pointer-events:none;z-index:999;color:var(--clay);font-family:var(--mono);font-weight:500;user-select:none}
+@media(prefers-reduced-motion:reduce){.slide{transition:none}.sticker .in{animation:none}}
+</style>
+</head>
+<body>
+<div class="sticker st-e"    style="left:4%;top:14%;--rot:-6deg;--dur:5.4s"><span class="in">✉️</span></div>
+<div class="sticker st-e sm" style="left:10%;top:40%;--rot:5deg;--dur:6.2s;--del:.4s"><span class="in">📊</span></div>
+<div class="sticker st-e"    style="left:5%;top:68%;--rot:4deg;--dur:5.8s;--del:.9s"><span class="in">🗒️</span></div>
+<div class="sticker st-t sm t-clay" style="left:3%;top:28%;--rot:-8deg;--dur:5.6s"><span class="in">role + context</span></div>
+<div class="sticker st-t sm t-sage" style="left:9%;top:56%;--rot:6deg;--dur:6s;--del:.6s"><span class="in">then verify</span></div>
+<div class="sticker st-e sm" style="right:9%;top:16%;--rot:6deg;--dur:5.5s;--del:.3s"><span class="in">⏱️</span></div>
+<div class="sticker st-e"    style="right:4%;top:44%;--rot:-5deg;--dur:6.4s;--del:.7s"><span class="in">📎</span></div>
+<div class="sticker st-e sm" style="right:10%;top:72%;--rot:3deg;--dur:5.2s"><span class="in">✅</span></div>
+<div class="sticker st-t sm t-cream" style="right:3%;top:30%;--rot:7deg;--dur:5.9s;--del:.5s"><span class="in">70% draft</span></div>
+<div class="sticker st-t sm t-ink st-m" style="right:5%;top:60%;--rot:-6deg;--dur:6.1s;--del:.8s"><span class="in">swipe →</span></div>
+
+<div class="head">
+  <div class="eyebrow">Daily Drop · Carousel</div>
+  <h1>10X Productivity with Claude</h1>
+</div>
+
+<div class="frame">
+  <div class="progress"><i id="bar"></i></div>
+  <div class="track" id="track">
+
+    <section class="slide cover on">
+      <img class="covart" id="covart" alt="" hidden>
+      <div class="kick">Be10x · Daily Drop</div>
+      <h2>Same job.<br>Half the hours.</h2>
+      <p>Emails, meeting notes, spreadsheets, reports — where AI actually saves working people time.</p>
+      <div class="swipe">Swipe →</div>
+    </section>
+
+    <section class="slide">
+      <div class="num">01</div>
+      <h2>The gap is the <span class="ac">prompt</span></h2>
+      <div class="ba">
+        <div class="bad"><span class="lb">what most people type</span><code>"write an email"</code></div>
+        <div class="good"><span class="lb">what gets used</span><code>"reply to this client declining the deadline — apologetic but firm, 4 lines"</code></div>
+      </div>
+      <p>Same tool. Ten seconds more typing. One is unusable, the other is sendable.</p>
+    </section>
+
+    <section class="slide">
+      <div class="num">02</div>
+      <svg width="290" height="106" viewBox="0 0 290 106">
+        <rect x="0" y="2" width="290" height="22" rx="7" fill="#FBF3E7" stroke="#E7D8C4" stroke-width="1.4"/>
+        <rect x="0" y="2" width="72" height="22" rx="7" fill="#B4785B"/>
+        <text x="36" y="17" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#FFFBF3">ROLE</text>
+        <text x="84" y="17" font-family="Nunito" font-size="11" font-weight="700" fill="#4A3830">who it should act as</text>
+        <rect x="0" y="28" width="290" height="22" rx="7" fill="#FFFBF3" stroke="#E7D8C4" stroke-width="1.4"/>
+        <rect x="0" y="28" width="72" height="22" rx="7" fill="#B4785B"/>
+        <text x="36" y="43" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#FFFBF3">CONTEXT</text>
+        <text x="84" y="43" font-family="Nunito" font-size="11" font-weight="700" fill="#4A3830">the actual email or data</text>
+        <rect x="0" y="54" width="290" height="22" rx="7" fill="#FBF3E7" stroke="#E7D8C4" stroke-width="1.4"/>
+        <rect x="0" y="54" width="72" height="22" rx="7" fill="#B4785B"/>
+        <text x="36" y="69" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#FFFBF3">TASK</text>
+        <text x="84" y="69" font-family="Nunito" font-size="11" font-weight="700" fill="#4A3830">what to actually do</text>
+        <rect x="0" y="80" width="290" height="22" rx="7" fill="#FFFBF3" stroke="#E7D8C4" stroke-width="1.4"/>
+        <rect x="0" y="80" width="72" height="22" rx="7" fill="#7FA37A"/>
+        <text x="36" y="95" text-anchor="middle" font-family="JetBrains Mono" font-size="9.5" fill="#F4F8F1">FORMAT</text>
+        <text x="84" y="95" font-family="Nunito" font-size="11" font-weight="700" fill="#4A3830">table, 5 lines, email-ready</text>
+      </svg>
+      <h2>Four lines, every time</h2>
+      <p>Miss <b>format</b> and you get an essay when you wanted a table.</p>
+    </section>
+
+    <section class="slide">
+      <div class="num">03</div>
+      <h2>Stop writing.<br>Start <span class="ac">rewriting</span>.</h2>
+      <p>Don't ask it to invent your email. Type your rough, honest version — then say <b>"make this professional, keep it short, don't sound cold."</b></p>
+      <div class="foot">Editing your words beats generating someone else's.</div>
+    </section>
+
+    <section class="slide">
+      <div class="num">04</div>
+      <svg width="290" height="92" viewBox="0 0 290 92">
+        <rect x="0" y="6" width="116" height="76" rx="9" fill="#FFFBF3" stroke="#E7D8C4" stroke-width="2"/>
+        <text x="10" y="22" font-family="Nunito" font-size="9.5" font-weight="800" fill="#A08B79">40 min of notes</text>
+        <rect x="10" y="30" width="96" height="5" rx="2.5" fill="#E7D8C4"/>
+        <rect x="10" y="41" width="70" height="5" rx="2.5" fill="#E7D8C4"/>
+        <rect x="10" y="52" width="88" height="5" rx="2.5" fill="#E7D8C4"/>
+        <rect x="10" y="63" width="58" height="5" rx="2.5" fill="#E7D8C4"/>
+        <path d="M126 44h28" stroke="#B4785B" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M154 44l-9-5.5v11z" fill="#B4785B"/>
+        <rect x="166" y="6" width="124" height="76" rx="9" fill="#FFFBF3" stroke="#B4785B" stroke-width="2"/>
+        <rect x="166" y="6" width="124" height="18" rx="9" fill="#B4785B"/>
+        <text x="176" y="19" font-family="JetBrains Mono" font-size="8.6" fill="#FFFBF3">action · owner · date</text>
+        <rect x="176" y="34" width="46" height="6" rx="3" fill="#E7D8C4"/><rect x="228" y="34" width="26" height="6" rx="3" fill="#E7D8C4"/><rect x="260" y="34" width="20" height="6" rx="3" fill="#7FA37A"/>
+        <rect x="176" y="49" width="46" height="6" rx="3" fill="#E7D8C4"/><rect x="228" y="49" width="26" height="6" rx="3" fill="#E7D8C4"/><rect x="260" y="49" width="20" height="6" rx="3" fill="#7FA37A"/>
+        <rect x="176" y="64" width="46" height="6" rx="3" fill="#E7D8C4"/><rect x="228" y="64" width="26" height="6" rx="3" fill="#E7D8C4"/><rect x="260" y="64" width="20" height="6" rx="3" fill="#7FA37A"/>
+      </svg>
+      <h2>Meetings: don't ask for a <span class="ac">summary</span></h2>
+      <p>Ask for <b>decisions, actions, owners and deadlines as a table.</b> A summary tells you what was said; that table tells you what happens next.</p>
+    </section>
+
+    <section class="slide">
+      <div class="num">05</div>
+      <h2>Interrogate the <span class="ac">document</span></h2>
+      <div class="code"><span class="cm"># instead of "summarise this contract"</span>
+What are we committing to?
+Which dates are binding?
+What here is <span class="kw">unusual</span> versus a standard contract?</div>
+      <p>Sixty pages, three questions, four minutes. The summary was never the point.</p>
+    </section>
+
+    <section class="slide">
+      <div class="num">06</div>
+      <h2>Excel, in <span class="ac">plain English</span></h2>
+      <div class="ba">
+        <div class="good"><span class="lb">going in</span><code>"Explain what this formula does and what breaks it"</code></div>
+        <div class="good"><span class="lb">coming out</span><code>"Write a formula that flags anyone above 90 days overdue"</code></div>
+      </div>
+      <p>It reads formulas <b>and</b> writes them. Five minutes here beats an afternoon of guessing.</p>
+    </section>
+
+    <section class="slide">
+      <div class="num">07</div>
+      <h2>Change the <span class="ac">lens</span>, change the answer</h2>
+      <p>"Review this as a <b>cautious finance lead</b>." Then again as "a <b>brand-new joiner</b>." Same document, two completely different lists of problems — both useful.</p>
+      <div class="foot">Role prompting is the cheapest second opinion you'll ever get.</div>
+    </section>
+
+    <section class="slide">
+      <div class="num">08</div>
+      <h2>Correct it.<br>Don't <span class="ac">restart</span>.</h2>
+      <div class="code">"Good — but half the length."
+"Keep point 2, drop the rest."
+"More formal. Same structure."</div>
+      <p>It still has the full context. A one-line nudge beats re-explaining everything in a fresh chat.</p>
+    </section>
+
+    <section class="slide">
+      <div class="num">09</div>
+      <svg width="290" height="72" viewBox="0 0 290 72">
+        <rect x="0" y="4" width="290" height="60" rx="10" fill="#F7EAEA" stroke="#C97B7B" stroke-width="2"/>
+        <path d="M34 18l19 30H15z" fill="#C97B7B"/>
+        <rect x="32.5" y="28" width="3" height="9" rx="1.5" fill="#fff"/><circle cx="34" cy="42" r="2.2" fill="#fff"/>
+        <text x="66" y="30" font-family="Nunito" font-size="11.5" font-weight="800" fill="#4A3830">Confident tone ≠ correct facts</text>
+        <text x="66" y="48" font-family="Nunito" font-size="10" font-weight="700" fill="#A08B79">numbers · names · dates · quotes → check them</text>
+      </svg>
+      <h2>It can be <span class="ac">wrong</span>, calmly</h2>
+      <p>Hallucination means invented, stated perfectly. Verify anything with a number or a source before it leaves your desk.</p>
+    </section>
+
+    <section class="slide">
+      <div class="num">10</div>
+      <h2>Redact before you <span class="ac">paste</span></h2>
+      <div class="ba">
+        <div class="bad"><span class="lb">never</span><code>customer IDs · bank details · personal data</code></div>
+        <div class="good"><span class="lb">instead</span><code>[CLIENT NAME] · [ACCOUNT NO] · [AMOUNT]</code></div>
+      </div>
+      <p>Placeholders cost nothing and the answer is just as useful. Check your company policy first.</p>
+    </section>
+
+    <section class="slide">
+      <div class="num">11</div>
+      <div class="rows">
+        <div class="row"><span class="b">1</span><span class="tx">Understand<s>what is actually being asked</s></span></div>
+        <div class="row"><span class="b">2</span><span class="tx">Plan<s>break it into steps with Claude</s></span></div>
+        <div class="row"><span class="b">3</span><span class="tx">Execute<s>draft fast, don't polish yet</s></span></div>
+        <div class="row"><span class="b">4</span><span class="tx">Review<s>your judgement, every time</s></span></div>
+      </div>
+      <h2>The <span class="ac">70% rule</span></h2>
+      <p>AI takes you from blank page to 70% in a minute. You take it to 100%. Never ship the 70%.</p>
+    </section>
+
+    <section class="slide end">
+      <h2>Pick one task<br>you did last week.</h2>
+      <p>Redo it with a four-part prompt. Time both. That number is your case for the whole approach.</p>
+      <div><span class="tag">Follow for daily drops ❀</span></div>
+    </section>
+
+  </div>
+  <div class="controls">
+    <button class="nav" id="prev">←</button>
+    <div class="dots" id="dots"></div>
+    <button class="nav" id="next">→</button>
+  </div>
+  <div class="hintline">swipe · arrow keys · tap the dots</div>
+</div>
+<script>
+/* ===== paste your generated cover image URL between the quotes ===== */
+const HERO_IMAGE="";
+/* ================================================================= */
+if(HERO_IMAGE){const h=document.getElementById("covart");h.src=HERO_IMAGE;h.hidden=false;}
+const slides=[...document.querySelectorAll('.slide')],dots=document.getElementById('dots'),bar=document.getElementById('bar');
+const prev=document.getElementById('prev'),next=document.getElementById('next');let i=0;
+slides.forEach((_,k)=>{const b=document.createElement('button');b.className='dot'+(k?'':' on');
+  b.onclick=()=>go(k);dots.appendChild(b);});
+function go(k){i=Math.max(0,Math.min(slides.length-1,k));
+  slides.forEach((s,n)=>s.classList.toggle('on',n===i));
+  [...dots.children].forEach((d,n)=>d.classList.toggle('on',n===i));
+  bar.style.width=((i+1)/slides.length*100)+'%';prev.disabled=i===0;next.disabled=i===slides.length-1;}
+prev.onclick=()=>go(i-1);next.onclick=()=>go(i+1);
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(i+1);if(e.key==='ArrowLeft')go(i-1);});
+let x0=null;const track=document.getElementById('track');
+track.addEventListener('pointerdown',e=>x0=e.clientX);
+track.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0;
+  if(Math.abs(dx)>44)go(dx<0?i+1:i-1);x0=null;});
+go(0);
+(function(){const G=['✦','→','✓','?','⌘','…'];let last=0,n=0;
+addEventListener('pointermove',e=>{const now=performance.now();if(now-last<62)return;last=now;
+  const s=document.createElement('span');s.className='trail';s.textContent=G[n++%G.length];
+  s.style.left=(e.clientX-4)+'px';s.style.top=(e.clientY-6)+'px';
+  s.style.fontSize=(.6+Math.random()*.32).toFixed(2)+'rem';document.body.appendChild(s);
+  const dx=(Math.random()-.5)*26,rot=(Math.random()-.5)*40;
+  s.animate([{transform:'translate(0,0) rotate(0) scale(.7)',opacity:.8},
+    {transform:`translate(${dx}px,-22px) rotate(${rot}deg) scale(1)`,opacity:0}],{duration:620,easing:'ease-out'});
+  setTimeout(()=>s.remove(),620);});})();
+document.querySelectorAll('.sticker').forEach(st=>{let sx,sy,ox,oy;
+  st.addEventListener('pointerdown',e=>{e.preventDefault();st.setPointerCapture(e.pointerId);
+    st.classList.add('dragging');const r=st.getBoundingClientRect();
+    st.style.left=r.left+'px';st.style.top=r.top+'px';st.style.right='auto';
+    sx=e.clientX;sy=e.clientY;ox=r.left;oy=r.top;});
+  st.addEventListener('pointermove',e=>{if(!st.classList.contains('dragging'))return;
+    st.style.left=Math.max(-30,Math.min(innerWidth-50,ox+e.clientX-sx))+'px';
+    st.style.top=Math.max(0,Math.min(innerHeight-40,oy+e.clientY-sy))+'px';});
+  const d=e=>{st.classList.remove('dragging');
+    if(st.hasPointerCapture&&st.hasPointerCapture(e.pointerId))st.releasePointerCapture(e.pointerId);};
+  st.addEventListener('pointerup',d);st.addEventListener('pointercancel',d);});
+</script>
+</body>
+</html>
